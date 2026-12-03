@@ -35,13 +35,26 @@ const q=new URLSearchParams(location.search);
 let l=q.get('l');if(!TX[l]){try{l=localStorage.getItem('nwp-lang')}catch(e){}}if(!TX[l])l='en';
 const t=TX[l];document.documentElement.lang=l;
 document.getElementById('lr').textContent=t.r;
-const id=q.get('id')||'';const ok=/^[A-Za-z0-9_-]{10,80}$/.test(id);
-const k=q.get('k'),d=(q.get('d')||'').replace(/[^0-9\/]/g,''),src=(q.get('s')||'').replace(/[^a-z]/g,'').toUpperCase();
-const titre=(k==='rapport'?t.p:t.s)+(d?' '+d:'')+(src&&src!==l.toUpperCase()?' ('+src+')':'');
-document.getElementById('t').textContent=titre;document.title='NWP — '+titre;
+const k=q.get('k')==='rapport'?'rapport':'synthese';
 const dl=document.getElementById('dl'),m=document.getElementById('m');
-if(ok){dl.textContent=t.d;dl.href='https://drive.google.com/uc?export=download&id='+id;
- const f=document.createElement('iframe');f.src='https://drive.google.com/file/d/'+id+'/preview';f.title=titre;f.allow='fullscreen';m.appendChild(f);}
-else{dl.remove();const p=document.createElement('p');p.className='err';p.textContent=t.e;m.appendChild(p);}
+const RX=/^[A-Za-z0-9_-]{10,80}$/;
+function show(id,d,src){
+ d=(d||'').replace(/[^0-9\/]/g,'');src=(src||'').replace(/[^a-z]/g,'').toUpperCase();
+ const titre=(k==='rapport'?t.p:t.s)+(d?' '+d:'')+(src&&src!==l.toUpperCase()?' ('+src+')':'');
+ document.getElementById('t').textContent=titre;document.title='NWP — '+titre;
+ if(id&&RX.test(id)){dl.textContent=t.d;dl.href='https://drive.google.com/uc?export=download&id='+id;
+  const f=document.createElement('iframe');f.src='https://drive.google.com/file/d/'+id+'/preview';f.title=titre;f.allow='fullscreen';m.appendChild(f);}
+ else{dl.remove();const p=document.createElement('p');p.className='err';p.textContent=t.e;m.appendChild(p);}}
+const direct=q.get('id')||'';
+if(RX.test(direct)){show(direct,q.get('d'),q.get('s'));return;}
+fetch('../rapports.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{
+ const mois=Object.keys(j).filter(c=>j[c]&&j[c][k]).sort();
+ if(!mois.length){show('','','');return;}
+ const dernier=j[mois[mois.length-1]],bloc=dernier[k]||{};
+ const dispo=['fr','en','nl'].filter(c=>bloc[c]);
+ const lang=bloc[l]?l:(dispo[0]||'');
+ const u=bloc[lang]||'',mm=u.match(/\/d\/([A-Za-z0-9_-]{10,80})/);
+ show(mm?mm[1]:'',dernier.date||'',lang===l?'':lang);
+}).catch(function(){show('','','');});
 })();
 </script></body></html>
